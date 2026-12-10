@@ -17,8 +17,6 @@ images/ui_img_flame_png.c
 images/ui_img_snowflake_png.c
 images/ui_img_gear_png.c
 images/ui_img_sun_png.c
-fonts/ui_font_Inter12.c
 fonts/ui_font_Inter16.c
 fonts/ui_font_Inter22.c
-fonts/ui_font_Inter60.c
 fonts/ui_font_Inter80.c
