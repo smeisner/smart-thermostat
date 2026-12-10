@@ -187,7 +187,7 @@ bool buttonDispatch(const char *content, bool &matter_capabilities_changed)
       // OperatingParameters.tempSwing = OperatingParameters.tempSwing * 5.0 / 9.0;
       // resetTempSmooth();
       lv_arc_set_range(ui_TempArc, 7*10, 33*10);
-      lv_obj_clear_flag(ui_SetTempFrac, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_clear_flag(ui_SetTemp, LV_OBJ_FLAG_HIDDEN);
       OperatingParameters.tempUnits = 'C';
     }
     else
@@ -198,7 +198,7 @@ bool buttonDispatch(const char *content, bool &matter_capabilities_changed)
       // OperatingParameters.tempSwing = OperatingParameters.tempSwing * 1.8;
       // resetTempSmooth();
       lv_arc_set_range(ui_TempArc, 45*10, 92*10);
-      lv_obj_add_flag(ui_SetTempFrac, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_add_flag(ui_SetTemp, LV_OBJ_FLAG_HIDDEN);
       OperatingParameters.tempUnits = 'F';
     }
   }

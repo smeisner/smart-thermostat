@@ -1,8 +1,172 @@
 {
   "deftheme": {
     "name": "Default",
-    "properties": []
+    "properties": [
+      {
+        "nid": 1000012,
+        "strtype": "THEME_COLOR",
+        "strval": "midnight",
+        "intarray": [
+          15,
+          32,
+          54,
+          255
+        ],
+        "InheritedType": 0
+      },
+      {
+        "nid": 1000013,
+        "strtype": "THEME_COLOR",
+        "strval": "muted grey",
+        "intarray": [
+          57,
+          83,
+          92,
+          255
+        ],
+        "InheritedType": 0
+      },
+      {
+        "nid": 1000014,
+        "strtype": "THEME_COLOR",
+        "strval": "cool grey",
+        "intarray": [
+          148,
+          181,
+          180,
+          255
+        ],
+        "InheritedType": 0
+      },
+      {
+        "nid": 1000015,
+        "strtype": "THEME_COLOR",
+        "strval": "soft grey",
+        "intarray": [
+          230,
+          237,
+          234,
+          255
+        ],
+        "InheritedType": 0
+      }
+    ]
   },
-  "themes": [],
+  "themes": [
+    {
+      "name": "LightSoft4",
+      "properties": [
+        {
+          "nid": 1000012,
+          "flags": 2097152,
+          "strtype": "THEME_COLOR",
+          "strval": "midnight",
+          "intarray": [
+            15,
+            32,
+            54,
+            255
+          ],
+          "InheritedType": 0
+        },
+        {
+          "nid": 1000013,
+          "flags": 2097152,
+          "strtype": "THEME_COLOR",
+          "strval": "muted grey",
+          "intarray": [
+            57,
+            83,
+            92,
+            255
+          ],
+          "InheritedType": 0
+        },
+        {
+          "nid": 1000014,
+          "flags": 2097152,
+          "strtype": "THEME_COLOR",
+          "strval": "cool grey",
+          "intarray": [
+            148,
+            181,
+            180,
+            255
+          ],
+          "InheritedType": 0
+        },
+        {
+          "nid": 1000015,
+          "flags": 2097152,
+          "strtype": "THEME_COLOR",
+          "strval": "soft grey",
+          "intarray": [
+            230,
+            237,
+            234,
+            255
+          ],
+          "InheritedType": 0
+        }
+      ]
+    },
+    {
+      "name": "DarkSoft4",
+      "properties": [
+        {
+          "nid": 1000012,
+          "flags": 2097152,
+          "strtype": "THEME_COLOR",
+          "strval": "midnight",
+          "intarray": [
+            15,
+            32,
+            54,
+            255
+          ],
+          "InheritedType": 0
+        },
+        {
+          "nid": 1000013,
+          "flags": 2097152,
+          "strtype": "THEME_COLOR",
+          "strval": "muted grey",
+          "intarray": [
+            57,
+            83,
+            92,
+            255
+          ],
+          "InheritedType": 0
+        },
+        {
+          "nid": 1000014,
+          "flags": 2097152,
+          "strtype": "THEME_COLOR",
+          "strval": "cool grey",
+          "intarray": [
+            148,
+            181,
+            180,
+            255
+          ],
+          "InheritedType": 0
+        },
+        {
+          "nid": 1000015,
+          "flags": 2097152,
+          "strtype": "THEME_COLOR",
+          "strval": "soft grey",
+          "intarray": [
+            230,
+            237,
+            234,
+            255
+          ],
+          "InheritedType": 0
+        }
+      ]
+    }
+  ],
   "selected_theme": "Default"
 }
