@@ -13,7 +13,9 @@ extern "C" {
 void tftAwaken(lv_event_t * e);
 void tftUpdateTempSet(lv_event_t * e);
 void tftBeep(lv_event_t * e);
-void tftHvacModeChange(lv_event_t * e);
+void tftHvacSetModeHeat(lv_event_t * e);
+void tftHvacSetModeCool(lv_event_t * e);
+void tftHvacSetModeAuto(lv_event_t * e);
 void tftStopTouchTimer(lv_event_t * e);
 void tftDecreaseSetTemp(lv_event_t * e);
 void tftIncreaseSetTemp(lv_event_t * e);

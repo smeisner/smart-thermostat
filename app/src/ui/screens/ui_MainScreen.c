@@ -91,8 +91,8 @@ void ui_event_ModeHeatBtn(lv_event_t * e)
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        tftHvacModeChange(e);
         tftBeep(e);
+        tftHvacSetModeHeat(e);
         tftStopTouchTimer(e);
     }
 }
@@ -103,7 +103,7 @@ void ui_event_ModeCoolBtn(lv_event_t * e)
 
     if(event_code == LV_EVENT_CLICKED) {
         tftBeep(e);
-        tftHvacModeChange(e);
+        tftHvacSetModeCool(e);
         tftStopTouchTimer(e);
     }
 }
@@ -114,7 +114,7 @@ void ui_event_ModeAutoBtn(lv_event_t * e)
 
     if(event_code == LV_EVENT_CLICKED) {
         tftBeep(e);
-        tftHvacModeChange(e);
+        tftHvacSetModeAuto(e);
         tftStopTouchTimer(e);
     }
 }

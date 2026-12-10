@@ -49,29 +49,21 @@ void tftIncreaseSetTemp(lv_event_t * e)
   }
 }
 
-void tftHvacModeChange(lv_event_t * e)
+void tftHvacSetModeCool(lv_event_t * e)
 {
-  char mode[12];
-  // Get the currently selected HVAC mode from the dropdown and update the requested HVAC mode
-  // lv_dropdown_get_selected_str(ui_ModeDropdown, mode, sizeof(mode));
-  updateHvacMode(strToHvacMode(mode));
+  tftHvacSetModeBtn(COOL);
+  tftWakeDisplay(true);
+}
 
-  //
-  // Set color of outer circle representing the enabled or set mode, and not the
-  // requested mode. This way, when the mode is commited, the outer circle will change
-  // to the new color and acknowledge the change.
-  //
-  // switch (OperatingParameters.hvacSetMode)
-  // {
-  //   // Set color of outer ring to represent set mode
-  //   case AUX_HEAT:
-  //   case HEAT:     lv_obj_set_style_bg_color(ui_SetTempBg1, lv_color_hex(0xc71b1b), LV_PART_MAIN); break;
-  //   case COOL:     lv_obj_set_style_bg_color(ui_SetTempBg1, lv_color_hex(0x1b7dc7), LV_PART_MAIN); break;
-  //   case FAN_ONLY: lv_obj_set_style_bg_color(ui_SetTempBg1, lv_color_hex(0x23562b), LV_PART_MAIN); break;  //@@@
-  //   case AUTO:     lv_obj_set_style_bg_color(ui_SetTempBg1, lv_color_hex(0xaeac40), LV_PART_MAIN); break;
-  //   default:       lv_obj_set_style_bg_color(ui_SetTempBg1, lv_color_hex(0x7d7d7d), LV_PART_MAIN); break;
-  // }
-  
+void tftHvacSetModeHeat(lv_event_t * e)
+{
+  tftHvacSetModeBtn(HEAT);
+  tftWakeDisplay(true);
+}
+
+void tftHvacSetModeAuto(lv_event_t * e)
+{
+  tftHvacSetModeBtn(AUTO);
   tftWakeDisplay(true);
 }
 
@@ -253,6 +245,7 @@ void SaveConfigSettings(lv_event_t * e)
     // }
     OperatingParameters.tempUnits = 'C';
     // lv_arc_set_range(ui_TempArc, 7*10, 33*10);
+    lv_obj_clear_flag(ui_SetTemp, LV_OBJ_FLAG_HIDDEN);
   } else {
     // Switch to Fahrenheit
     // if (OperatingParameters.tempUnits == 'C')
@@ -265,6 +258,7 @@ void SaveConfigSettings(lv_event_t * e)
     // }
     OperatingParameters.tempUnits = 'F';
     // lv_arc_set_range(ui_TempArc, 45*10, 92*10);
+    lv_obj_add_flag(ui_SetTemp, LV_OBJ_FLAG_HIDDEN);
   }
 
   // Update current temp
@@ -287,8 +281,6 @@ void SaveConfigSettings(lv_event_t * e)
 
   OperatingParameters.hvacCoolEnable = lv_obj_has_state(ui_HvacCoolCheckbox, LV_STATE_CHECKED);
   OperatingParameters.hvacFanEnable = lv_obj_has_state(ui_HvacFanCheckbox, LV_STATE_CHECKED);
-
-  setHvacModesDropdown();
 
 //
 // If MQTT or Matter are enabled and that selection is changing, we need
@@ -450,7 +442,6 @@ void SaveUncommonConfigSettings(lv_event_t * e)
   OperatingParameters.hvac2StageCoolEnable = lv_obj_has_state(ui_Hvac2StageCoolCheckbox, LV_STATE_CHECKED);
   OperatingParameters.thermostatBeepEnable = lv_obj_has_state(ui_AudibleBeepCheckbox, LV_STATE_CHECKED);
 
-  setHvacModesDropdown();
   updateTimezoneFromConfig();
   updateThermostatParams();
 
