@@ -94,18 +94,19 @@ The core application runs deterministically under **FreeRTOS**. Resource allocat
 
 ### Phase II - Fully featured and functional thermostat
 * Read outside temperature from the web. Use this info to decide on when to engage 2-stage and to calculate expected temperature changes. (Related: https://github.com/smeisner/smart-thermostat/issues/65)
+* Read local weather from the web and use it to influence the UI. (https://github.com/smeisner/smart-thermostat/issues/7)
 * Add support for the Honeywell outside temperature sensor, including the required PCB changes. (Related: https://github.com/smeisner/smart-thermostat/issues/65)
 * Support two-stage heating.
 * Support two-stage cooling, where it differs from heating.
-* Use SSH instead of Telnet.
-* Read local weather from the web and use it to influence the UI. (https://github.com/smeisner/smart-thermostat/issues/7)
+* Track fan runtime and top off every hour. (https://github.com/smeisner/smart-thermostat/issues/68)
 * Add support for a "One-shot" operation to set temp, once reached, the stat goes back to prior temp. (https://github.com/smeisner/smart-thermostat/issues/34)
 * Add temporary hold feature; Still deciding if this should be included (https://github.com/smeisner/smart-thermostat/issues/35)
+* Use SSH instead of Telnet.
 
 ### Phase III - Achieve the intelligence a thermostat should have
 * Implement rudimentary scheduling. (Schedule for a single day)
 * Track interior temperature readings via a database during heating, cooling, and idle states. Use this information to detect temperature delta anomalies.
-* Track fan runtime and top off every hour. (https://github.com/smeisner/smart-thermostat/issues/68)
+* Generate recommendations based on the rate of change detected in the recorded data.
 * Create a microcontrolled device for use as a remote temperature sensor, potentially using ESP-NOW. (Related: https://github.com/smeisner/smart-thermostat/issues/65)
 * Create a remote UI device to display the interface remotely, potentially based on a CYD.
 
