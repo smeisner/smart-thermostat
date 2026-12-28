@@ -86,6 +86,29 @@ The core application runs deterministically under **FreeRTOS**. Resource allocat
 
 ---
 
+## 🗺️ Roadmap
+
+### Phase I - Create a "V1"-worthy product
+* Use a local access point to configure the Wi-Fi SSID and PSK.
+* Simplify the UI code by removing or reducing reliance on SquareLine Studio, LovyanGFX, and/or LVGL.
+
+### Phase II - Fully featured and functional thermostat
+* Read outside temperature from the web. Use this info to decide on when to engage 2-stage and to calculate expected temperature changes.
+* Add support for the Honeywell outside temperature sensor, including the required PCB changes.
+* Support two-stage heating.
+* Support two-stage cooling, where it differs from heating.* Use SSH instead of Telnet.
+* Read local weather from the web and use it to influence the UI.
+
+### Phase III - Achieve the intelligence a thermostat should have
+* Implement rudimentary scheduling. (Schedule for a single day)
+* Track interior temperature readings during heating, cooling, and idle states. Use this information to detect temperature delta anomalies.
+* Track fan runtime and top off every hour.
+* Create a microcontrolled device for use as a remote temperature sensor, potentially using ESP-NOW.
+* Create a remote UI device to display the interface remotely, potentially based on a CYD.
+
+---
+
+
 ## 🤝 Contributing & Community Standards
 
 We welcome engineering contributions from the open-source community! To maintain high code safety and absolute compliance with the project's vision, all contributors must align with our core repository governance:
