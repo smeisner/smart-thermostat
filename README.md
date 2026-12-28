@@ -37,7 +37,7 @@ An open-source, high-integrity smart thermostat engineered to give **complete lo
   * **Presence:** Hi-Link LD2410 24GHz Microwave Radar Human Presence Sensor for localized wake-on-motion automation.
   * **Ambient:** Integrated Light Dependent Resistor (LDR) divider circuit for reactive, step-less TFT backlight dimming matching room conditions.
 
-# Matter over Wi-Fi
+# <img src="https://cdn.simpleicons.org/matter/0092DB" alt="Matter logo" height="32" align="absmiddle"> Matter over Wi-Fi
 
 The `esp32s3-matter` PlatformIO environment builds the thermostat as a Matter-over-Wi-Fi device:
 
@@ -80,7 +80,7 @@ The core application runs deterministically under **FreeRTOS**. Resource allocat
 | Task Name | Execution / Trigger | Priority tier | Purpose |
 | :--- | :--- | :--- | :--- |
 | `touch` | Hardware Interrupt (Low Touch Line) | Highest | Captures coordinates, processes UI input, triggers audible interface indicator. |
-| `motion` | Hardware Interrupt (High Motion Line) | High | Updates human presence timestamps immediately upon radar detection. |
+| `motion` | Hardware Interrupt (High Motion Line) | High | Updates indoor presence timestamps immediately after the radar detects movement. |
 | `aht` | Deterministic (10-second intervals) | Medium-Low | Samples physical environmental sensor registers. |
 | `state-machine` | Continuous (1-second loop pumping) | Lowest | Evaluates HVAC states, ticks safety timers, processes menu routing, maps reactive screen brightness via LDR readings, and sleeps the panel when the room is vacant. |
 
@@ -93,32 +93,31 @@ The core application runs deterministically under **FreeRTOS**. Resource allocat
 * Simplify the UI code by removing or reducing reliance on SquareLine Studio, LovyanGFX, and/or LVGL. (https://github.com/smeisner/smart-thermostat/issues/112)
 
 ### Phase II - Fully featured and functional thermostat
-* Read outside temperature from the web. Use this info to decide on when to engage 2-stage and to calculate expected temperature changes. (Related: https://github.com/smeisner/smart-thermostat/issues/65)
-* Add support for the Honeywell outside temperature sensor, including the required PCB changes. (Related: https://github.com/smeisner/smart-thermostat/issues/65)
+* Read outside temperature from the web. Use this info to decide on when to engage 2-stage and to calculate expected temperature changes. (https://github.com/smeisner/smart-thermostat/issues/65)
+* Add support for the Honeywell outside temperature sensor, including the related PCB changes. (Related: https://github.com/smeisner/smart-thermostat/issues/65)
 * Support two-stage heating.
 * Support two-stage cooling, where it differs from heating.
 * Use SSH instead of Telnet.
 * Read local weather from the web and use it to influence the UI. (https://github.com/smeisner/smart-thermostat/issues/7)
-* Add support for a "One-shot" operation to set temp, once reached, the stat goes back to prior temp. (https://github.com/smeisner/smart-thermostat/issues/34)
+* Add support for a "One-shot" operation: once reached, the stat returns to the prior temp. (Related: https://github.com/smeisner/smart-thermostat/issues/34)
 * Add temporary hold feature; Still deciding if this should be included (https://github.com/smeisner/smart-thermostat/issues/35)
 
 ### Phase III - Achieve the intelligence a thermostat should have
-* Implement rudimentary scheduling. (Schedule for a single day)
-* Track interior temperature readings via a database during heating, cooling, and idle states. Use this information to detect temperature delta anomalies.
+* Implement rudimentary scheduling. (Track interior temperature readings via a database including heating, cooling, and idle states.)
+* Track interior temperature readings via a database including heating, cooling, and idle states. Use this information to detect temperature delta anomalies.
 * Track fan runtime and top off every hour. (https://github.com/smeisner/smart-thermostat/issues/68)
-* Create a microcontrolled device for use as a remote temperature sensor, potentially using ESP-NOW. (Related: https://github.com/smeisner/smart-thermostat/issues/65)
+* Create a microcontrolled device for use as a remote temperature sensor, potentially via ESP-NOW. (Related: https://github.com/smeisner/smart-thermostat/issues/65)
 * Create a remote UI device to display the interface remotely, potentially based on a CYD.
 
 ---
-
 
 ## 🤝 Contributing & Community Standards
 
 We welcome engineering contributions from the open-source community! To maintain high code safety and absolute compliance with the project's vision, all contributors must align with our core repository governance:
 
-1. **GPLv3 Compliance:** This project is proudly licensed under the **GNU General Public License, Version 3**. All downstream modifications, clones, or derivative software distributions must remain open, share identical copyleft freedoms, and must explicitly include complete installation information on consumer products.
-2. **AI-Assisted Authorship Policy:** Code developed using AI tools is welcome. However, the human contributor assumes 100% accountability for the code. You must possess the complete technical capability to fully explain and defend every line, architectural choice, and flag during peer review.
-3. **Compilation Warning Policy:** Code submissions should target a 100% clean compilation. If a specific compiler warning cannot be avoided due to legacy library quirks, it *must* be explicitly declared and technically justified in your Pull Request text for review by the Maintainers.
-4. **Behavioral Code:** All interactions in our community tracking systems or communication channels are governed strictly by our **Contributor Covenant Code of Conduct**.
+1. **GPLv3 Compliance:** The project is proudly licensed under the **GNU General Public License, Version 3**. All downstream modifications, clones, or derivative software modifications must remain open, share identical copyleft freedoms, and explicitly include complete installation information for consumer products.
+2. **AI-Assisted Authorship Policy:** Code developed with AI tools is welcome. However, the human contributor assumes 100% accountability for the code. Contributors must possess the complete technical capability to fully explain and defend every line, architectural choice, and flag during peer review.
+3. **Compilation Warning Policy:** Code submissions should target 100% clean compilation. If a specific compiler warning cannot be avoided due to legacy library quirks, it *must* be explicitly declared and technically justified in your Pull Request text for review by the Maintainers.
+4. **Behavioral Code:** All interactions in the project's community tracking systems or communication channels are governed strictly by the **Contributor Covenant Code of Conduct**.
 
-For details on setting up your compiler environment, partition schemes, or debugging crash logs via `esp-coredump`, please refer to our internal development wikis and the `CONTRIBUTING.md` guidelines.
+For details on setting up the compiler, partition schemes, or debugging crash logs via `esp-coredump`, please refer to the internal development wiki and `CONTRIBUTING.md` guidelines.
