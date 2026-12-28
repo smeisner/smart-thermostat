@@ -89,21 +89,24 @@ The core application runs deterministically under **FreeRTOS**. Resource allocat
 ## 🗺️ Roadmap
 
 ### Phase I - Create a "V1"-worthy product
-* Use a local access point to configure the Wi-Fi SSID and PSK.
-* Simplify the UI code by removing or reducing reliance on SquareLine Studio, LovyanGFX, and/or LVGL.
+* Use a local access point to configure the Wi-Fi SSID and PSK. (Related: https://github.com/smeisner/smart-thermostat/issues/59)
+* Simplify the UI code by removing or reducing reliance on SquareLine Studio, LovyanGFX, and/or LVGL. (https://github.com/smeisner/smart-thermostat/issues/112)
 
 ### Phase II - Fully featured and functional thermostat
-* Read outside temperature from the web. Use this info to decide on when to engage 2-stage and to calculate expected temperature changes.
-* Add support for the Honeywell outside temperature sensor, including the required PCB changes.
+* Read outside temperature from the web. Use this info to decide on when to engage 2-stage and to calculate expected temperature changes. (Related: https://github.com/smeisner/smart-thermostat/issues/65)
+* Add support for the Honeywell outside temperature sensor, including the required PCB changes. (Related: https://github.com/smeisner/smart-thermostat/issues/65)
 * Support two-stage heating.
-* Support two-stage cooling, where it differs from heating.* Use SSH instead of Telnet.
-* Read local weather from the web and use it to influence the UI.
+* Support two-stage cooling, where it differs from heating.
+* Use SSH instead of Telnet.
+* Read local weather from the web and use it to influence the UI. (https://github.com/smeisner/smart-thermostat/issues/7)
+* Add support for a "One-shot" operation to set temp, once reached, the stat goes back to prior temp. (https://github.com/smeisner/smart-thermostat/issues/34)
+* Add temporary hold feature; Still deciding if this should be included (https://github.com/smeisner/smart-thermostat/issues/35)
 
 ### Phase III - Achieve the intelligence a thermostat should have
 * Implement rudimentary scheduling. (Schedule for a single day)
-* Track interior temperature readings during heating, cooling, and idle states. Use this information to detect temperature delta anomalies.
-* Track fan runtime and top off every hour.
-* Create a microcontrolled device for use as a remote temperature sensor, potentially using ESP-NOW.
+* Track interior temperature readings via a database during heating, cooling, and idle states. Use this information to detect temperature delta anomalies.
+* Track fan runtime and top off every hour. (https://github.com/smeisner/smart-thermostat/issues/68)
+* Create a microcontrolled device for use as a remote temperature sensor, potentially using ESP-NOW. (Related: https://github.com/smeisner/smart-thermostat/issues/65)
 * Create a remote UI device to display the interface remotely, potentially based on a CYD.
 
 ---
