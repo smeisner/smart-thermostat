@@ -37,7 +37,7 @@ An open-source, high-integrity smart thermostat engineered to give **complete lo
   * **Presence:** Hi-Link LD2410 24GHz Microwave Radar Human Presence Sensor for localized wake-on-motion automation.
   * **Ambient:** Integrated Light Dependent Resistor (LDR) divider circuit for reactive, step-less TFT backlight dimming matching room conditions.
 
-# ![Matter logo](assets/matter-logo.svg) Matter over Wi-Fi
+# <img src="assets/matter-logo.svg" alt="Matter logo" width="32" height="32" align="absmiddle"> Matter over Wi-Fi
 
 The `esp32s3-matter` PlatformIO environment builds the thermostat as a Matter-over-Wi-Fi device:
 
