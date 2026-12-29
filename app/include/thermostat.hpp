@@ -270,7 +270,6 @@ void tftInit();
 void tftCalibrateTouch();
 void tftCreateTask();
 HVAC_MODE strToHvacMode(char *mode);
-HVAC_MODE convertSelectedHvacMode();
 void tftHvacSetModeBtn(HVAC_MODE mode);
 #ifdef MQTT_ENABLED
 const char *hvacModeToMqttOpMode(HVAC_MODE mode);
