@@ -184,7 +184,7 @@ void tftUpdateDisplay()
 
   if (getLocalTime(&local_time, 80))
   {
-    strftime(buffer, sizeof(buffer), "%a %b %Ou", &local_time);
+    strftime(buffer, sizeof(buffer), "%a %b %e", &local_time);
   }
   else
   {
