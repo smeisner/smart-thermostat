@@ -198,8 +198,7 @@ void tftUpdateDisplay()
   if (OperatingParameters.tempUnits == 'C')
   {
     lv_label_set_text_fmt(ui_TempLabel, "%d°", (int)(ftoc(getTemp())));
-    lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)(ftoc(requestedHvacSetTemp)));
-    lv_label_set_text_fmt(ui_SetTemp, "%d", (int)getRoundedFrac(requestedHvacSetTemp));
+    lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)roundValue(ftoc(requestedHvacSetTemp), 0));
   }
   else
   {
@@ -395,10 +394,8 @@ void tftInit()
   lv_arc_set_value(ui_TempArc, requestedHvacSetTemp*10);
   if (OperatingParameters.tempUnits == 'C')
   {
-    lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)(ftoc(requestedHvacSetTemp)));
+    lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)roundValue(ftoc(requestedHvacSetTemp), 0));
     //@@@ lv_arc_set_range(ui_TempArc, 7*10, 33*10);
-    lv_obj_clear_flag(ui_SetTemp, LV_OBJ_FLAG_HIDDEN);
-    lv_label_set_text_fmt(ui_SetTemp, "%d", (int)getRoundedFrac(requestedHvacSetTemp  ));
   }
   else
   {

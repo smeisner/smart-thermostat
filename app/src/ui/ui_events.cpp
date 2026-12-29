@@ -245,7 +245,6 @@ void SaveConfigSettings(lv_event_t * e)
     // }
     OperatingParameters.tempUnits = 'C';
     // lv_arc_set_range(ui_TempArc, 7*10, 33*10);
-    lv_obj_clear_flag(ui_SetTemp, LV_OBJ_FLAG_HIDDEN);
   } else {
     // Switch to Fahrenheit
     // if (OperatingParameters.tempUnits == 'C')
@@ -258,7 +257,6 @@ void SaveConfigSettings(lv_event_t * e)
     // }
     OperatingParameters.tempUnits = 'F';
     // lv_arc_set_range(ui_TempArc, 45*10, 92*10);
-    lv_obj_add_flag(ui_SetTemp, LV_OBJ_FLAG_HIDDEN);
   }
 
   // Update current temp
