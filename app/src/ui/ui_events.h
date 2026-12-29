@@ -32,6 +32,8 @@ void SaveUncommonConfigSettings(lv_event_t * e);
 void StartWifiScan(lv_event_t * e);
 void tftSetNewWifi(lv_event_t * e);
 void stopWifiScan(lv_event_t * e);
+void saveMqttSettings(lv_event_t * e);
+void saveDeviceName(lv_event_t * e);
 void ShowQrOnScreen(lv_event_t * e);
 void tftCountdown(lv_event_t * e);
 

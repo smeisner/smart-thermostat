@@ -21348,7 +21348,7 @@
                       {
                         "nid": 1900723421,
                         "strtype": "CALL FUNCTION/Function_name",
-                        "strval": "tftSetNewWifi",
+                        "strval": "saveMqttSettings",
                         "InheritedType": 10
                       },
                       {
@@ -23924,7 +23924,7 @@
                       {
                         "nid": 1900723421,
                         "strtype": "CALL FUNCTION/Function_name",
-                        "strval": "tftSetNewWifi",
+                        "strval": "saveDeviceName",
                         "InheritedType": 10
                       },
                       {

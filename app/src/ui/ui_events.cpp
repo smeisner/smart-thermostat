@@ -567,70 +567,55 @@ void loadMqttSettings(lv_event_t * e)
   lv_textarea_set_text(ui_MqttHostname, OperatingParameters.MqttBrokerHost);
   lv_textarea_set_text(ui_MqttUsername, OperatingParameters.MqttBrokerUsername);
   lv_textarea_set_text(ui_MqttPassword, OperatingParameters.MqttBrokerPassword);
-
-  printf ("On load:\n");
-  printf ("  MQTT Broker: %s\n", OperatingParameters.MqttBrokerHost);
-  printf ("  MQTT Username: %s\n", OperatingParameters.MqttBrokerUsername);
-  printf ("  MQTT Password: %s\n", OperatingParameters.MqttBrokerPassword);
+  lv_keyboard_set_textarea(ui_MqttKeyboard, ui_MqttHostname);
 #endif
 }
 
 void saveMqttSettings(lv_event_t * e)
 {
 #ifdef MQTT_ENABLED
-  strcpy (OperatingParameters.MqttBrokerHost, lv_textarea_get_text(ui_MqttHostname));
-  strcpy (OperatingParameters.MqttBrokerUsername, lv_textarea_get_text(ui_MqttUsername));
-  strcpy (OperatingParameters.MqttBrokerPassword, lv_textarea_get_text(ui_MqttPassword));
+  strlcpy (OperatingParameters.MqttBrokerHost, lv_textarea_get_text(ui_MqttHostname), sizeof(OperatingParameters.MqttBrokerHost));
+  strlcpy (OperatingParameters.MqttBrokerUsername, lv_textarea_get_text(ui_MqttUsername), sizeof(OperatingParameters.MqttBrokerUsername));
+  strlcpy (OperatingParameters.MqttBrokerPassword, lv_textarea_get_text(ui_MqttPassword), sizeof(OperatingParameters.MqttBrokerPassword));
 
   updateThermostatParams();
-
-  printf ("On save:\n");
-  printf ("  MQTT Broker: %s\n", OperatingParameters.MqttBrokerHost);
-  printf ("  MQTT Username: %s\n", OperatingParameters.MqttBrokerUsername);
-  printf ("  MQTT Password: %s\n", OperatingParameters.MqttBrokerPassword);
 #endif
 }
 
 void loadDeviceName(lv_event_t * e)
 {
   lv_textarea_set_text(ui_DeviceHostname, OperatingParameters.FriendlyName);
-
-  printf ("On load:\n");
-  printf ("  Friendly Name:   %s\n", OperatingParameters.FriendlyName);
-  printf ("  Device Hostname: %s\n", OperatingParameters.DeviceName);
 }
 
 void saveDeviceName(lv_event_t * e)
 {
-  char *oldName = strdup(OperatingParameters.DeviceName);
+  char friendlyName[sizeof(OperatingParameters.FriendlyName)];
+  char deviceName[sizeof(OperatingParameters.DeviceName)];
 
-  strcpy (OperatingParameters.FriendlyName, lv_textarea_get_text(ui_DeviceHostname));
+  strlcpy (friendlyName, lv_textarea_get_text(ui_DeviceHostname), sizeof(friendlyName));
 
-  char *p = (char *)OperatingParameters.FriendlyName;
-  char *t = (char *)OperatingParameters.DeviceName;
   // Make DeviceName the same as FriendlyName just with all lower
   // case letters and no spaces.
-  while (*p)
+  char *t = deviceName;
+  for (const char *p = friendlyName; *p; p++)
   {
     if (*p != ' ')
-    {
-      *t = tolower(*p);
-      t++;
-    }
-    p++;
+      *t++ = tolower((unsigned char)*p);
   }
+  *t = '\0';
 
-  printf ("On save:\n");
-  printf ("  Friendly Name:   %s\n", OperatingParameters.FriendlyName);
-  printf ("  Device Hostname: %s\n", OperatingParameters.DeviceName);
+  // The device name is also the network hostname, so it cannot be blank
+  if (deviceName[0] == '\0')
+    return;
 
-  /* Rewrite the wifi credentials after resetting NVS storage */
-  printf ("Rewriting wifi credentials\n");
-  setWifiCreds();   // Save device name
-  printf ("Saving thermostat config\n");
+  const bool hostnameChanged = strcmp(OperatingParameters.DeviceName, deviceName) != 0;
+  strlcpy (OperatingParameters.FriendlyName, friendlyName, sizeof(OperatingParameters.FriendlyName));
+  strlcpy (OperatingParameters.DeviceName, deviceName, sizeof(OperatingParameters.DeviceName));
+
+  setWifiCreds();             // Device name is stored with the wifi credentials
   updateThermostatParams();   // Save Friendly name
 
-  if (strcmp(oldName, OperatingParameters.DeviceName))
+  if (hostnameChanged)
   {
     printf ("Hostname/Devicename changed -- Restarting wifi to update network name\n");
     // Initiate a disconnect so the new wifi info will be used when auto-reconnect happens
@@ -638,4 +623,22 @@ void saveDeviceName(lv_event_t * e)
     // Immediately start a new wifi connection
     lastWifiReconnect = 0;
   }
+}
+
+static void focusMqttField(lv_event_t * e)
+{
+  lv_keyboard_set_textarea(ui_MqttKeyboard, lv_event_get_target(e));
+}
+
+//
+// Handlers that are attached here, and not in the SquareLine Studio project,
+// so that regenerating the screens cannot drop them.
+//
+void uiAttachHandlers()
+{
+  lv_obj_add_event_cb(ui_MqttConfig, loadMqttSettings, LV_EVENT_SCREEN_LOAD_START, NULL);
+  lv_obj_add_event_cb(ui_MqttHostname, focusMqttField, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(ui_MqttUsername, focusMqttField, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(ui_MqttPassword, focusMqttField, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(ui_DeviceName, loadDeviceName, LV_EVENT_SCREEN_LOAD_START, NULL);
 }

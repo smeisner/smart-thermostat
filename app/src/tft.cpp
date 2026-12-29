@@ -385,6 +385,7 @@ void tftInit()
   lv_indev_drv_register(&indev_drv);
   
   ui_init();
+  uiAttachHandlers();
 
   ESP_LOGI (TAG, "Current temp set to %.1f°", OperatingParameters.tempSet);
   if (requestedHvacSetTemp == 0.0)

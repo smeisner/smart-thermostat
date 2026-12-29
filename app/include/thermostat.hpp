@@ -324,3 +324,4 @@ void updateTimeSntp();
 
 // ui_events.cpp
 bool isCurrentScreenMain();
+void uiAttachHandlers();
