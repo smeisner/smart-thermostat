@@ -572,6 +572,9 @@ void loadMqttSettings(lv_event_t * e)
   lv_textarea_set_text(ui_MqttPassword, OperatingParameters.MqttBrokerPassword);
   lv_textarea_set_password_show_time(ui_MqttPassword, showTime);
   lv_keyboard_set_textarea(ui_MqttKeyboard, ui_MqttHostname);
+
+  ESP_LOGI("UI", "MQTT settings loaded: broker \"%s\", username \"%s\"",
+           OperatingParameters.MqttBrokerHost, OperatingParameters.MqttBrokerUsername);
 #endif
 }
 
@@ -582,6 +585,9 @@ void saveMqttSettings(lv_event_t * e)
   strlcpy (OperatingParameters.MqttBrokerUsername, lv_textarea_get_text(ui_MqttUsername), sizeof(OperatingParameters.MqttBrokerUsername));
   strlcpy (OperatingParameters.MqttBrokerPassword, lv_textarea_get_text(ui_MqttPassword), sizeof(OperatingParameters.MqttBrokerPassword));
 
+  ESP_LOGI("UI", "MQTT settings to save: broker \"%s\", username \"%s\"",
+           OperatingParameters.MqttBrokerHost, OperatingParameters.MqttBrokerUsername);
+
   updateThermostatParams();
 #endif
 }
@@ -589,6 +595,9 @@ void saveMqttSettings(lv_event_t * e)
 void loadDeviceName(lv_event_t * e)
 {
   lv_textarea_set_text(ui_DeviceHostname, OperatingParameters.FriendlyName);
+
+  ESP_LOGI("UI", "Device name loaded: friendly name \"%s\", hostname \"%s\"",
+           OperatingParameters.FriendlyName, OperatingParameters.DeviceName);
 }
 
 void saveDeviceName(lv_event_t * e)
@@ -616,7 +625,12 @@ void saveDeviceName(lv_event_t * e)
   strlcpy (OperatingParameters.FriendlyName, friendlyName, sizeof(OperatingParameters.FriendlyName));
   strlcpy (OperatingParameters.DeviceName, deviceName, sizeof(OperatingParameters.DeviceName));
 
+  ESP_LOGI("UI", "Device name to save: friendly name \"%s\", hostname \"%s\"",
+           OperatingParameters.FriendlyName, OperatingParameters.DeviceName);
+
+  ESP_LOGI("UI", "Rewriting wifi credentials");
   setWifiCreds();             // Device name is stored with the wifi credentials
+  ESP_LOGI("UI", "Saving thermostat config");
   updateThermostatParams();   // Save Friendly name
 
   if (hostnameChanged)
