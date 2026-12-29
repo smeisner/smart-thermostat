@@ -566,7 +566,11 @@ void loadMqttSettings(lv_event_t * e)
 #ifdef MQTT_ENABLED
   lv_textarea_set_text(ui_MqttHostname, OperatingParameters.MqttBrokerHost);
   lv_textarea_set_text(ui_MqttUsername, OperatingParameters.MqttBrokerUsername);
+  // Mask the stored password at once; only typed characters are shown briefly
+  const uint32_t showTime = lv_textarea_get_password_show_time(ui_MqttPassword);
+  lv_textarea_set_password_show_time(ui_MqttPassword, 0);
   lv_textarea_set_text(ui_MqttPassword, OperatingParameters.MqttBrokerPassword);
+  lv_textarea_set_password_show_time(ui_MqttPassword, showTime);
   lv_keyboard_set_textarea(ui_MqttKeyboard, ui_MqttHostname);
 #endif
 }
@@ -625,6 +629,18 @@ void saveDeviceName(lv_event_t * e)
   }
 }
 
+// Name an MQTT field with a small label at its left edge. The placeholder text
+// is only visible while the field is empty.
+static void labelMqttField(lv_obj_t * field, const char * name)
+{
+  lv_obj_t * label = lv_label_create(ui_MqttConfig);
+  lv_label_set_text(label, name);
+  lv_obj_set_style_text_font(label, &lv_font_montserrat_14, LV_PART_MAIN);
+  lv_obj_set_style_text_color(label, lv_palette_darken(LV_PALETTE_GREY, 2), LV_PART_MAIN);
+  lv_obj_set_style_pad_left(field, 60, LV_PART_MAIN);
+  lv_obj_align_to(label, field, LV_ALIGN_LEFT_MID, -52, 0);
+}
+
 static void focusMqttField(lv_event_t * e)
 {
   lv_keyboard_set_textarea(ui_MqttKeyboard, lv_event_get_target(e));
@@ -636,6 +652,11 @@ static void focusMqttField(lv_event_t * e)
 //
 void uiAttachHandlers()
 {
+  labelMqttField(ui_MqttHostname, "Broker");
+  labelMqttField(ui_MqttUsername, "User");
+  labelMqttField(ui_MqttPassword, "Pass");
+  lv_textarea_set_password_mode(ui_MqttPassword, true);
+
   lv_obj_add_event_cb(ui_MqttConfig, loadMqttSettings, LV_EVENT_SCREEN_LOAD_START, NULL);
   lv_obj_add_event_cb(ui_MqttHostname, focusMqttField, LV_EVENT_CLICKED, NULL);
   lv_obj_add_event_cb(ui_MqttUsername, focusMqttField, LV_EVENT_CLICKED, NULL);
