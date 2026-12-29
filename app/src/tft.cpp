@@ -76,21 +76,23 @@ void tftUpdateTouchTimestamp()
 
 void tftShowDisplayItems()
 {
-  lv_obj_clear_flag(ui_ModeDropdown, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_clear_flag(ui_ModeHeatBtn, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_clear_flag(ui_ModeCoolBtn, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_clear_flag(ui_ModeAutoBtn, LV_OBJ_FLAG_HIDDEN);
   lv_obj_clear_flag(ui_TempDecreaseBtn, LV_OBJ_FLAG_HIDDEN);
   lv_obj_clear_flag(ui_TempIncreaseBtn, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_clear_flag(ui_InfoBtn, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_clear_flag(ui_SetupBtn, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_clear_flag(ui_SettingsBtn, LV_OBJ_FLAG_HIDDEN);
   lv_obj_clear_flag(ui_TempArc, LV_OBJ_FLAG_HIDDEN);
 }
 
 void tftHideDisplayItems()
 {
-  lv_obj_add_flag(ui_ModeDropdown, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_flag(ui_ModeHeatBtn, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_flag(ui_ModeCoolBtn, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_flag(ui_ModeAutoBtn, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_flag(ui_TempDecreaseBtn, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_flag(ui_TempIncreaseBtn, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_add_flag(ui_InfoBtn, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_add_flag(ui_SetupBtn, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_flag(ui_SettingsBtn, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_flag(ui_TempArc, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -172,13 +174,23 @@ void tftUpdateDisplay()
 
   if (getLocalTime(&local_time, 80))
   {
-    strftime(buffer, sizeof(buffer), "%H:%M:%S", &local_time);
+    strftime(buffer, sizeof(buffer), "%H:%M", &local_time);
   }
   else
   {
-    strcpy (buffer, "--:--:--");
+    strcpy (buffer, "--:--");
   }
   lv_label_set_text(ui_TimeLabel, buffer);
+
+  if (getLocalTime(&local_time, 80))
+  {
+    strftime(buffer, sizeof(buffer), "%a %b %Ou", &local_time);
+  }
+  else
+  {
+    strcpy (buffer, "Mon Jan 1");
+  }
+  lv_label_set_text(ui_DateLabel, buffer);
 
   lv_label_set_text_fmt(ui_HumidityLabel, "%d%%", getHumidity());
 
@@ -187,7 +199,7 @@ void tftUpdateDisplay()
   {
     lv_label_set_text_fmt(ui_TempLabel, "%d°", (int)(ftoc(getTemp())));
     lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)(ftoc(requestedHvacSetTemp)));
-    lv_label_set_text_fmt(ui_SetTempFrac, "%d", (int)getRoundedFrac(requestedHvacSetTemp));
+    lv_label_set_text_fmt(ui_SetTemp, "%d", (int)getRoundedFrac(requestedHvacSetTemp));
   }
   else
   {
@@ -195,33 +207,7 @@ void tftUpdateDisplay()
     lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)requestedHvacSetTemp);
   }
 
-  lv_dropdown_set_selected(ui_ModeDropdown, convertSelectedHvacMode());
-
-  if (WifiConnected())
-    lv_label_set_text(ui_WifiIndicatorLabel, "#0000A0 " LV_SYMBOL_WIFI);
-  else
-    lv_label_set_text(ui_WifiIndicatorLabel, "#d0e719 " LV_SYMBOL_WIFI);
-
-  switch (OperatingParameters.hvacOpMode)
-  {
-    // Set color of inner circle representing the operating mode.
-    case HEAT:     lv_obj_set_style_bg_color(ui_SetTempBg, lv_color_hex(0xa00b0b), LV_PART_MAIN); break;
-    case COOL:     lv_obj_set_style_bg_color(ui_SetTempBg, lv_color_hex(0x435deb), LV_PART_MAIN); break;
-    case FAN_ONLY: lv_obj_set_style_bg_color(ui_SetTempBg, lv_color_hex(0x3c8945), LV_PART_MAIN); break;  //@@@
-    default:       lv_obj_set_style_bg_color(ui_SetTempBg, lv_color_hex(0x7a92b2), LV_PART_MAIN); break;
-  }
-  switch (requestedHvacMode)
-  {
-    // Set color of outer circle representing the enabled or set mode. Using requestedHvacMode is intentional,
-    // as the operating mode is what the user requested, so they get the feedback right away. The change will
-    // be reflected in the inner circle when the operating mode is actually changed.
-    case AUX_HEAT:
-    case HEAT:     lv_obj_set_style_bg_color(ui_SetTempBg1, lv_color_hex(0xc71b1b), LV_PART_MAIN); break;
-    case COOL:     lv_obj_set_style_bg_color(ui_SetTempBg1, lv_color_hex(0x1b7dc7), LV_PART_MAIN); break;
-    case FAN_ONLY: lv_obj_set_style_bg_color(ui_SetTempBg1, lv_color_hex(0x23562b), LV_PART_MAIN); break;  //@@@
-    case AUTO:     lv_obj_set_style_bg_color(ui_SetTempBg1, lv_color_hex(0xaeac40), LV_PART_MAIN); break;
-    default:       lv_obj_set_style_bg_color(ui_SetTempBg1, lv_color_hex(0x7d7d7d), LV_PART_MAIN); break;
-  }
+  lv_label_set_text(ui_ModeSetLabel, hvacModeToString(requestedHvacMode));
 }
 
 static const char *__hvac_mode_to_str(HVAC_MODE mode, const char *mode_str[])
@@ -314,34 +300,13 @@ HVAC_MODE convertSelectedHvacMode()
   return (HVAC_MODE)idx;
 }
 
-//
-// setHvacModesDropdown() - Build up HVAC mode dropdown from enum list
-//
-void setHvacModesDropdown()
+void tftHvacSetModeBtn(HVAC_MODE mode)
 {
-  // Build up HVAC mode dropdown from enum list
-  char tempModes[48] = {0};
-  for (int n = 0; n < NR_HVAC_MODES; n++) {
-    if (n == ERROR)
-      continue;
-    if ((n == AUTO) && !OperatingParameters.hvacCoolEnable)
-      continue;
-    if ((n == FAN_ONLY) && !OperatingParameters.hvacFanEnable)
-      continue;
-    if ((n == COOL) && !OperatingParameters.hvacCoolEnable)
-      continue;
-    // AUX_HEAT only works if 2-stage heat is enabled
-    if ((n == AUX_HEAT) && !OperatingParameters.hvac2StageHeatEnable)
-      continue;
-    // User cannot select IDLE mode, it is only used internally to indicate that the system is not heating or cooling
-    if (n == IDLE)
-      continue;
-    if (n != OFF)
-      strcat (tempModes, "\n");
-    strcat (tempModes, hvacModeToString((HVAC_MODE)(n)));
-  }
-  strncpy (thermostatModes, tempModes, sizeof(thermostatModes));
-  lv_dropdown_set_options(ui_ModeDropdown, thermostatModes);
+  // Press again to turn off
+  if (OperatingParameters.hvacSetMode == mode)
+    updateHvacMode(OFF);
+  else 
+    updateHvacMode(mode);
 }
 
 void tftCalibrateTouch()
@@ -422,8 +387,6 @@ void tftInit()
   
   ui_init();
 
-  setHvacModesDropdown();
-
   ESP_LOGI (TAG, "Current temp set to %.1f°", OperatingParameters.tempSet);
   if (requestedHvacSetTemp == 0.0)
     requestedHvacSetTemp = OperatingParameters.tempSet;
@@ -434,14 +397,14 @@ void tftInit()
   {
     lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)(ftoc(requestedHvacSetTemp)));
     //@@@ lv_arc_set_range(ui_TempArc, 7*10, 33*10);
-    lv_obj_clear_flag(ui_SetTempFrac, LV_OBJ_FLAG_HIDDEN);
-    lv_label_set_text_fmt(ui_SetTempFrac, "%d", (int)getRoundedFrac(requestedHvacSetTemp  ));
+    lv_obj_clear_flag(ui_SetTemp, LV_OBJ_FLAG_HIDDEN);
+    lv_label_set_text_fmt(ui_SetTemp, "%d", (int)getRoundedFrac(requestedHvacSetTemp  ));
   }
   else
   {
     lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)requestedHvacSetTemp);
   }
-  lv_dropdown_set_selected(ui_ModeDropdown, convertSelectedHvacMode());
+  lv_label_set_text(ui_ModeSetLabel, hvacModeToString(requestedHvacMode));
 
   tftWakeDisplay(true);
   tftUpdateDisplay();
