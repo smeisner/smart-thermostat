@@ -165,6 +165,20 @@ void tftDimDisplay()
 } /*extern "C"*/
 #endif
 
+// lv_label_set_text() redraws the label even when the text has not changed
+static void setLabel(lv_obj_t *label, const char *text)
+{
+  if (strcmp(lv_label_get_text(label), text) != 0)
+    lv_label_set_text(label, text);
+}
+
+static void setLabelInt(lv_obj_t *label, const char *fmt, int value)
+{
+  char text[16];
+  snprintf(text, sizeof(text), fmt, value);
+  setLabel(label, text);
+}
+
 void tftUpdateDisplay()
 {
   static char buffer[16];
@@ -181,7 +195,7 @@ void tftUpdateDisplay()
   {
     strcpy (buffer, "--:--");
   }
-  lv_label_set_text(ui_TimeLabel, buffer);
+  setLabel(ui_TimeLabel, buffer);
 
   if (getLocalTime(&local_time, 80))
   {
@@ -191,20 +205,20 @@ void tftUpdateDisplay()
   {
     strcpy (buffer, "Mon Jan 1");
   }
-  lv_label_set_text(ui_DateLabel, buffer);
+  setLabel(ui_DateLabel, buffer);
 
-  lv_label_set_text_fmt(ui_HumidityLabel, "%d%%", getHumidity());
+  setLabelInt(ui_HumidityLabel, "%d%%", getHumidity());
 
   lv_arc_set_value(ui_TempArc, requestedHvacSetTemp*10.0);
   if (OperatingParameters.tempUnits == 'C')
   {
-    lv_label_set_text_fmt(ui_TempLabel, "%d°", (int)(ftoc(getTemp())));
-    lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)roundValue(ftoc(requestedHvacSetTemp), 0));
+    setLabelInt(ui_TempLabel, "%d°", (int)(ftoc(getTemp())));
+    setLabelInt(ui_SetTemp, "%d°", (int)roundValue(ftoc(requestedHvacSetTemp), 0));
   }
   else
   {
-    lv_label_set_text_fmt(ui_TempLabel, "%d°", getTemp());
-    lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)requestedHvacSetTemp);
+    setLabelInt(ui_TempLabel, "%d°", getTemp());
+    setLabelInt(ui_SetTemp, "%d°", (int)requestedHvacSetTemp);
   }
 
   // Drop back to Off if the requested mode has since been disabled in the setup
@@ -214,7 +228,7 @@ void tftUpdateDisplay()
   if (tftAwake)
     tftShowEnabledModes();
 
-  lv_label_set_text(ui_ModeSetLabel, hvacModeToString(requestedHvacMode));
+  setLabel(ui_ModeSetLabel, hvacModeToString(requestedHvacMode));
 }
 
 static const char *__hvac_mode_to_str(HVAC_MODE mode, const char *mode_str[])
@@ -283,17 +297,21 @@ static bool hvacModeEnabled(HVAC_MODE mode)
   }
 }
 
+// Clearing the hidden flag redraws the button even when it is already visible
+static void showButton(lv_obj_t *button, bool show)
+{
+  if (show == !lv_obj_has_flag(button, LV_OBJ_FLAG_HIDDEN))
+    return;
+  if (show)
+    lv_obj_clear_flag(button, LV_OBJ_FLAG_HIDDEN);
+  else
+    lv_obj_add_flag(button, LV_OBJ_FLAG_HIDDEN);
+}
+
 static void tftShowEnabledModes()
 {
-  if (hvacModeEnabled(COOL))
-    lv_obj_clear_flag(ui_ModeCoolBtn, LV_OBJ_FLAG_HIDDEN);
-  else
-    lv_obj_add_flag(ui_ModeCoolBtn, LV_OBJ_FLAG_HIDDEN);
-
-  if (hvacModeEnabled(AUTO))
-    lv_obj_clear_flag(ui_ModeAutoBtn, LV_OBJ_FLAG_HIDDEN);
-  else
-    lv_obj_add_flag(ui_ModeAutoBtn, LV_OBJ_FLAG_HIDDEN);
+  showButton(ui_ModeCoolBtn, hvacModeEnabled(COOL));
+  showButton(ui_ModeAutoBtn, hvacModeEnabled(AUTO));
 }
 
 void tftHvacSetModeBtn(HVAC_MODE mode)
