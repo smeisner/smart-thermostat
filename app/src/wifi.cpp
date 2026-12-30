@@ -152,7 +152,9 @@ void WiFi_SsidScanExisting(void)
   if (wifiConnecting)
   {
     ESP_LOGW(TAG, "** DELAYING SCAN UNTIL WIFI CONNECT COMPLETE **");
-    while (wifiConnecting)
+    // Connecting gives up after 10 seconds (xTicksToWait), so 15 is enough
+    const int64_t giveUp = millis() + 15000;
+    while (wifiConnecting && millis() < giveUp)
       vTaskDelay(pdMS_TO_TICKS(200));
     ESP_LOGW(TAG, "** Resuming wifi scan **");
   }
@@ -161,7 +163,11 @@ void WiFi_SsidScanExisting(void)
 
   // A working connection stays up during a scan. Only restart the driver when
   // there is none, since a scan is refused while it is trying to connect.
-  const bool restartWifi = !WifiConnected();
+  bool restartWifi = !WifiConnected();
+#ifdef MATTER_ENABLED
+  if (OperatingParameters.MatterStarted)
+    restartWifi = false;    // Matter controls the driver
+#endif
   if (restartWifi)
   {
     wifiScanActive = true;    // Ignore the events this causes
@@ -625,8 +631,6 @@ bool WifiStart(const char *hostname, const char *ssid, const char *pass)
 
   nvs_flash_init();
 
-  wifiConnecting = true;
-
 #ifdef MATTER_ENABLED
   if (OperatingParameters.MatterStarted)
   {
@@ -634,6 +638,8 @@ bool WifiStart(const char *hostname, const char *ssid, const char *pass)
     return true;
   }
 #endif
+
+  wifiConnecting = true;
 
   if (!WifiStatus.driver_started)
   {
