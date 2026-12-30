@@ -145,16 +145,32 @@ LGFX tft;
 #define screenHeight 240
 
 static lv_disp_draw_buf_t draw_buf;
-static lv_color_t buf[screenWidth * 10];
+// Two buffers, so LVGL can draw into one while the other is sent to the display
+#define drawBufLines 24
+static lv_color_t buf1[screenWidth * drawBufLines];
+static lv_color_t buf2[screenWidth * drawBufLines];
 
 void my_disp_flush(lv_disp_drv_t *disp, const lv_area_t *area, lv_color_t *color_p)
 {
   uint32_t w = (area->x2 - area->x1 + 1);
   uint32_t h = (area->y2 - area->y1 + 1);
-  tft.startWrite();
+  static bool writing = false;
+  // Keep the bus open between strips. Closing it would wait for the transfer to finish.
+  if (!writing)
+  {
+    tft.startWrite();
+    writing = true;
+  }
+  tft.waitDMA(); // the previous strip
   tft.setAddrWindow(area->x1, area->y1, w, h);
-  tft.writePixels((lgfx::rgb565_t *)&color_p->full, w * h);
-  tft.endWrite();
+  // LV_COLOR_16_SWAP is set, so the pixels are already in the display's byte order
+  tft.writePixelsDMA((lgfx::swap565_t *)&color_p->full, w * h);
+  if (lv_disp_flush_is_last(disp))
+  {
+    tft.waitDMA();
+    tft.endWrite(); // the touch controller shares this bus
+    writing = false;
+  }
   lv_disp_flush_ready(disp);
 }
 
