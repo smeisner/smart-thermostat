@@ -9,3 +9,6 @@ CONFIG_CHIP_LOG_FILTERING=y
 
 # This thermostat does not use the closure-control cluster.
 # CONFIG_SUPPORT_CLOSURE_CONTROL_CLUSTER is not set
+
+# Secure connections allocate their buffers only while in use.
+CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
