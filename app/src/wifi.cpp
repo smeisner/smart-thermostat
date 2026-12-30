@@ -833,6 +833,26 @@ void WifiDisconnect()
 
 }
 
+// Drop the connection and connect again with the current settings
+void WifiRestartConnection()
+{
+  WifiDisconnect();
+  // Let the reconnect task start right away
+  lastWifiReconnect = 0;
+
+#ifdef MATTER_ENABLED
+  // The reconnect task does not run with Matter, and Matter only connects again
+  // after a wifi event. There is none when the disconnect above cancels an
+  // attempt, so start the new connection here.
+  if (OperatingParameters.MatterStarted)
+  {
+    const esp_err_t err = esp_wifi_connect();
+    if (err != ESP_OK)
+      ESP_LOGE(TAG, "Failed to connect to wifi: %s", esp_err_to_name(err));
+  }
+#endif
+}
+
 bool WifiReconnect(const char *hostname, const char *ssid, const char *pass)
 {
   ESP_LOGI(TAG, "WifiReconnect()");

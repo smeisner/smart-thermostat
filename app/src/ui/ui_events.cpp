@@ -217,11 +217,8 @@ void tftSetNewWifi(lv_event_t * e)
     // Save the new wifi credentials to NVRAM
     setWifiCreds(); //Store locally (in Thermostat NVS)
     WifiSetCredentials(WifiCreds.ssid, WifiCreds.password);
-    // Initiate a disconnect so the new wifi info will be used when auto-reconnect happens
-    WifiDisconnect();
-
-    // Immediately start a new wifi connection
-    lastWifiReconnect = 0;
+    // Connect again so the new wifi info will be used
+    WifiRestartConnection();
 //    startReconnectTask();
   }
 }
@@ -641,9 +638,7 @@ void saveDeviceName(lv_event_t * e)
   if (strcmp(oldName, OperatingParameters.DeviceName))
   {
     printf ("Hostname/Devicename changed -- Restarting wifi to update network name\n");
-    // Initiate a disconnect so the new wifi info will be used when auto-reconnect happens
-    WifiDisconnect();
-    // Immediately start a new wifi connection
-    lastWifiReconnect = 0;
+    // Connect again so the new wifi info will be used
+    WifiRestartConnection();
   }
 }

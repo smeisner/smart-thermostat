@@ -255,6 +255,7 @@ bool WifiStarted();
 bool WifiRestartPending();
 bool WifiConnected();
 void WifiDisconnect();
+void WifiRestartConnection();
 void WifiDeinit();
 #ifdef MATTER_ENABLED
 void WifiSwitchMatterMode();
