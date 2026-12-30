@@ -159,20 +159,37 @@ void WiFi_SsidScanExisting(void)
 
   memset(ap_info, 0, sizeof(ap_info));
 
-  esp_wifi_stop();
-  WifiStatus.wifi_started = false;
-
-  if (!WifiStart("", "", ""))
+  // A working connection stays up during a scan. Only restart the driver when
+  // there is none, since a scan is refused while it is trying to connect.
+  const bool restartWifi = !WifiConnected();
+  if (restartWifi)
   {
-    ESP_LOGE (TAG, "Failed to start wifi to perform scan.");
-    ap_count = 0;
+    wifiScanActive = true;    // Ignore the events this causes
+    esp_wifi_stop();
+    WifiStatus.wifi_started = false;
+
+    if (!WifiStart("", "", ""))
+    {
+      ESP_LOGE (TAG, "Failed to start wifi to perform scan.");
+      ap_count = 0;
+    }
   }
 
-  esp_wifi_scan_start(&scan_config, true);
+  const esp_err_t scan_result = esp_wifi_scan_start(&scan_config, true);
+  if (scan_result != ESP_OK)
+    ESP_LOGE(TAG, "Wifi scan failed: %s", esp_err_to_name(scan_result));
   // ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(&ap_count));
   esp_wifi_scan_get_ap_num(&ap_count);
   // ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
   esp_wifi_scan_get_ap_records(&number, ap_info);
+
+  if (restartWifi)
+  {
+    // Nothing else connects again, because the events were ignored
+    wifiScanActive = false;
+    WifiDisconnect();
+    lastWifiReconnect = 0;
+  }
 
   ESP_LOGI(TAG, "Total APs scanned = %u", ap_count);
   if (ap_count == 0)
@@ -303,15 +320,7 @@ void WiFi_SsidScanNew(void)
  */
 void WiFi_ScanSSID(void)
 {
-  wifiScanActive = true;
-
-  // if (OperatingParameters.wifiConnected)
-    WiFi_SsidScanExisting();
-  // else
-  //   WiFi_SsidScanNew();
-
-  // Wifi scan is complete...clear the flag.
-  wifiScanActive = false;
+  WiFi_SsidScanExisting();
 }
 
 
