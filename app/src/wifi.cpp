@@ -181,7 +181,22 @@ void WiFi_SsidScanExisting(void)
     }
   }
 
-  const esp_err_t scan_result = esp_wifi_scan_start(&scan_config, true);
+  esp_err_t scan_result = esp_wifi_scan_start(&scan_config, true);
+#ifdef MATTER_ENABLED
+  esp_wifi_scan_get_ap_num(&ap_count);
+  if (OperatingParameters.MatterStarted && (scan_result != ESP_OK || ap_count == 0))
+  {
+    // Matter is trying to connect, and the driver refuses a scan meanwhile.
+    // Pause that and scan again.
+    ESP_LOGW(TAG, "Scan again without Matter connecting (%s)", esp_err_to_name(scan_result));
+    wifiScanActive = true;
+    MatterPauseWifi();
+    vTaskDelay(pdMS_TO_TICKS(200));   // The Matter task has to do it first
+    esp_wifi_disconnect();            // Cancel the attempt under way
+    vTaskDelay(pdMS_TO_TICKS(200));   // The driver needs a moment for that
+    scan_result = esp_wifi_scan_start(&scan_config, true);
+  }
+#endif
   if (scan_result != ESP_OK)
     ESP_LOGE(TAG, "Wifi scan failed: %s", esp_err_to_name(scan_result));
   // ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(&ap_count));
@@ -189,13 +204,7 @@ void WiFi_SsidScanExisting(void)
   // ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
   esp_wifi_scan_get_ap_records(&number, ap_info);
 
-  if (restartWifi)
-  {
-    // Nothing else connects again, because the events were ignored
-    wifiScanActive = false;
-    WifiDisconnect();
-    lastWifiReconnect = 0;
-  }
+  WifiScanEnd();
 
   ESP_LOGI(TAG, "Total APs scanned = %u", ap_count);
   if (ap_count == 0)
@@ -831,6 +840,21 @@ void WifiDisconnect()
   lastWifiMillis = 0;
   WifiStatus.reconnect_requested = true;
 
+}
+
+// Connect again after a scan that had to take over wifi. Nothing else does,
+// because the events were ignored or Matter was paused.
+void WifiScanEnd()
+{
+  if (!wifiScanActive)
+    return;
+
+  wifiScanActive = false;
+#ifdef MATTER_ENABLED
+  if (OperatingParameters.MatterStarted)
+    MatterResumeWifi();
+#endif
+  WifiRestartConnection();
 }
 
 // Drop the connection and connect again with the current settings

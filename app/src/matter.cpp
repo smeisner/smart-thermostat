@@ -265,6 +265,34 @@ esp_err_t report_attribute(uint16_t endpoint_id, uint32_t cluster_id, uint32_t a
 
 } // namespace
 
+// Runs in the Matter task, see set_wifi_mode()
+static void wifi_mode_job(intptr_t mode)
+{
+  DeviceLayer::ConnectivityMgr().SetWiFiStationMode(
+      static_cast<DeviceLayer::ConnectivityManager::WiFiStationMode>(mode));
+}
+
+// Matter code may only run in the Matter task, so this only queues the change.
+// It takes effect shortly after the call returns.
+static void set_wifi_mode(DeviceLayer::ConnectivityManager::WiFiStationMode mode)
+{
+  if (DeviceLayer::PlatformMgr().ScheduleWork(wifi_mode_job, mode) != CHIP_NO_ERROR)
+    ESP_LOGE(TAG, "Failed to queue the change of the wifi mode");
+}
+
+// Matter normally connects to wifi by itself and keeps trying. The driver
+// refuses a scan during an attempt, so a scan has to pause this.
+void MatterPauseWifi()
+{
+  set_wifi_mode(DeviceLayer::ConnectivityManager::kWiFiStationMode_ApplicationControlled);
+}
+
+// Let Matter connect to wifi by itself again
+void MatterResumeWifi()
+{
+  set_wifi_mode(DeviceLayer::ConnectivityManager::kWiFiStationMode_Enabled);
+}
+
 // Create the Matter node and endpoints, start the server, and prepare the QR and
 // manual pairing codes. Returns false if Matter is disabled, Wi-Fi credentials
 // are missing, or node, endpoint, or server startup fails.

@@ -207,6 +207,8 @@ void sdcard_check_and_save_coredump(const char* sd_file_path);
 bool MatterInit();
 void MatterFactoryReset();
 void MatterUpdate();
+void MatterPauseWifi();
+void MatterResumeWifi();
 void WifiMatterStarted();
 #endif
 
@@ -256,6 +258,7 @@ bool WifiRestartPending();
 bool WifiConnected();
 void WifiDisconnect();
 void WifiRestartConnection();
+void WifiScanEnd();
 void WifiDeinit();
 #ifdef MATTER_ENABLED
 void WifiSwitchMatterMode();
