@@ -435,14 +435,19 @@ void SaveUncommonConfigSettings(lv_event_t * e)
   const bool previousHvac2StageCoolEnable = OperatingParameters.hvac2StageCoolEnable;
 #endif
 
-  OperatingParameters.timezone_sel = lv_dropdown_get_selected(ui_TimezoneDropdown);
+  const uint16_t selectedTimezone = lv_dropdown_get_selected(ui_TimezoneDropdown);
+  const bool timezoneChanged = selectedTimezone != OperatingParameters.timezone_sel;
+  OperatingParameters.timezone_sel = selectedTimezone;
   OperatingParameters.timezone = (char *)(gmt_timezones[OperatingParameters.timezone_sel]);
   OperatingParameters.hvacReverseValveEnable = lv_obj_has_state(ui_RevValveCheckbox, LV_STATE_CHECKED);
   OperatingParameters.hvac2StageHeatEnable = lv_obj_has_state(ui_Hvac2StageHeatCheckbox, LV_STATE_CHECKED);
   OperatingParameters.hvac2StageCoolEnable = lv_obj_has_state(ui_Hvac2StageCoolCheckbox, LV_STATE_CHECKED);
   OperatingParameters.thermostatBeepEnable = lv_obj_has_state(ui_AudibleBeepCheckbox, LV_STATE_CHECKED);
 
-  updateTimezoneFromConfig();
+  // The zone found online also covers daylight saving time, so keep it
+  // unless a different one was selected
+  if (timezoneChanged)
+    updateTimezoneFromConfig();
   updateThermostatParams();
 
 #ifdef MQTT_ENABLED
