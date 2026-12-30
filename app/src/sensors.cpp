@@ -550,9 +550,13 @@ void updateTimezoneFromConfig()
   // To save on program space, let's just
   // use GMT+/- timezones. Otherwise, there
   // are too many timezones.
-  // For ex, Boston would be Etc/GMT+5
+  // The Etc zones have the opposite sign to the setting:
+  // Boston is GMT-5 in the setting and Etc/GMT+5 here
   char tz_lookup[16] = "Etc/";
   strcat(tz_lookup, OperatingParameters.timezone);
+  char *sign = strpbrk(tz_lookup, "+-");
+  if (sign != nullptr)
+    *sign = (*sign == '-') ? '+' : '-';
   ESP_LOGI(TAG, "Timezone: %s", tz_lookup);
   auto tz = lookup_posix_timezone_tz(tz_lookup);
   if (!tz)
