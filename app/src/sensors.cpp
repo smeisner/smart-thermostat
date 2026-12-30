@@ -787,6 +787,11 @@ void initTimeSntp()
   if (!WifiConnected()) return;
 
   if (lookupGeoIpTimezone(TimeZone, sizeof(TimeZone)))
+  {
+    updateTimezone(TimeZone);
+    eepromSaveTimezoneName(TimeZone);
+  }
+  else if (eepromLoadTimezoneName(TimeZone, sizeof(TimeZone)))
     updateTimezone(TimeZone);
   else
     updateTimezoneFromConfig();

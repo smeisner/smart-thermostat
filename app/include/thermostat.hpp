@@ -238,6 +238,8 @@ void eepromInit();
 void clearNVS();
 bool eepromUpdateHvacSetTemp();
 bool eepromUpdateHvacSetMode();
+bool eepromSaveTimezoneName(const char *name);
+bool eepromLoadTimezoneName(char *name, int len);
 bool setWifiCreds();
 bool updateThermostatParams();
 

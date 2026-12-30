@@ -559,6 +559,52 @@ bool eepromUpdateHvacSetMode()
 {
   return eepromUpdateArbMode("currMode", OperatingParameters.hvacOpMode);
 }
+
+// Remember the zone found online, together with the time zone setting it
+// belongs to. Only written when something has changed.
+bool eepromSaveTimezoneName(const char *name)
+{
+  nvs_handle_t my_handle;
+  char savedName[32] = "";
+  uint16_t savedNameSel, savedSel;
+  const uint16_t sel = OperatingParameters.timezone_sel;
+  bool ok = true;
+
+  if (!openNVS(&my_handle, NVS_TAG))
+    return false;
+
+  nvs_readStr(my_handle, "tzName", "", savedName, sizeof(savedName));
+  nvs_readInt16(my_handle, "tzNameSel", &savedNameSel, UINT16_MAX);
+  nvs_readInt16(my_handle, "timezoneSel", &savedSel, UINT16_MAX);
+
+  if (strcmp(savedName, name) != 0 || savedNameSel != sel || savedSel != sel)
+  {
+    ok &= nvs_writeString(my_handle, "tzName", name);
+    ok &= nvs_writeInt16(my_handle, "tzNameSel", sel);
+    ok &= nvs_writeInt16(my_handle, "timezoneSel", sel);
+  }
+
+  ok &= closeNVS(my_handle);
+  return ok;
+}
+
+// Returns false if no zone was saved, or if the time zone setting has been
+// changed since then.
+bool eepromLoadTimezoneName(char *name, int len)
+{
+  nvs_handle_t my_handle;
+  uint16_t savedNameSel;
+
+  if (!openNVS(&my_handle, NVS_TAG))
+    return false;
+
+  nvs_readStr(my_handle, "tzName", "", name, len);
+  nvs_readInt16(my_handle, "tzNameSel", &savedNameSel, UINT16_MAX);
+  closeNVS(my_handle);
+
+  return name[0] != '\0' && savedNameSel == OperatingParameters.timezone_sel;
+}
+
 ////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 //                                                                        //
