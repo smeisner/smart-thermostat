@@ -88,7 +88,7 @@ static inline bool is_invalid_desc(const struct gpio_pin_desc desc)
 // #include <stdbool.h>
 
 #define WINDOW_MINUTES 60
-#define BUFFER_SIZE 1024 // Adjust based on expected max frequency of data points
+#define BUFFER_SIZE 64 // Fan stops kept per window. Later ones are merged when full
 
 // Structure to hold individual data points
 typedef struct
@@ -139,11 +139,14 @@ bool tracker_add_value(RollingTracker *tracker, int64_t value)
   // First, clean up any data points older than 60 minutes
   evict_expired(tracker, current_time);
 
-  // Check if buffer is full
+  // No room for another entry, so add the time to the newest one
   if (tracker->count >= BUFFER_SIZE)
   {
-    printf("Error: Buffer full, data point dropped.\n");
-    return false;
+    DataPoint *newest = &tracker->buffer[(tracker->head + BUFFER_SIZE - 1) % BUFFER_SIZE];
+    newest->timestamp = current_time;
+    newest->value += value;
+    tracker->cumulative_sum += value;
+    return true;
   }
 
   // Add new value
