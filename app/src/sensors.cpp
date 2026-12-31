@@ -550,9 +550,13 @@ void updateTimezoneFromConfig()
   // To save on program space, let's just
   // use GMT+/- timezones. Otherwise, there
   // are too many timezones.
-  // For ex, Boston would be Etc/GMT+5
+  // The Etc zones have the opposite sign to the setting:
+  // Boston is GMT-5 in the setting and Etc/GMT+5 here
   char tz_lookup[16] = "Etc/";
   strcat(tz_lookup, OperatingParameters.timezone);
+  char *sign = strpbrk(tz_lookup, "+-");
+  if (sign != nullptr)
+    *sign = (*sign == '-') ? '+' : '-';
   ESP_LOGI(TAG, "Timezone: %s", tz_lookup);
   auto tz = lookup_posix_timezone_tz(tz_lookup);
   if (!tz)
@@ -679,6 +683,7 @@ bool lookupGeoIpTimezone(char *TimeZone, int MaxLen)
 {
   char *timeServer = (char *)"https://ipapi.co/json/";
   char *buffer = (char *)malloc(MAX_HTTP_RECV_BUFFER + 1);
+  buffer[0] = 0;
 
   esp_http_client_config_t config = {};
   memset(&config, 0, sizeof(config));
@@ -702,6 +707,7 @@ bool lookupGeoIpTimezone(char *TimeZone, int MaxLen)
       if (read_len <= 0)
       {
           ESP_LOGE(__FUNCTION__, "Failure during HTTP data read");
+          read_len = 0;
       }
       buffer[read_len] = 0;
       ESP_LOGD(__FUNCTION__, ">> read_len = %d", read_len);
@@ -730,24 +736,33 @@ bool lookupGeoIpTimezone(char *TimeZone, int MaxLen)
   free(buffer);
 
   const char* datetime = doc["timezone"];
+  const char *offset = doc["utc_offset"];
+  if (datetime == nullptr || offset == nullptr)
+  {
+    ESP_LOGE(__FUNCTION__, "No timezone in the reply");
+    return false;
+  }
   // DateTime dt = parseISO8601(String(datetime));
   ESP_LOGI (__FUNCTION__, "Timezone:  %s", datetime);
 
   // Generate GMT-xx format timzeone string
   {
     // "utc_offset":"-04:00" ===> Etc/GMT-4
-    const char *offset = doc["utc_offset"];
     char gmt_tz[16], tmp[8] = "";
     strncpy (tmp, offset, 3);
     // Quick trick to remove leading zeros
     int b = atoi(tmp);
-    snprintf (tmp, sizeof(tmp), "%+d", b);
+    // The entry for a zero offset is just "GMT"
+    if (b == 0)
+      tmp[0] = '\0';
+    else
+      snprintf (tmp, sizeof(tmp), "%+d", b);
     snprintf (gmt_tz, sizeof(gmt_tz), "GMT%s", tmp);
     ESP_LOGI (__FUNCTION__, "GMT timezone: %s", gmt_tz);
 
     // Save timezone in "GMTxxxx" format
     int i = 0;
-    while ((strcmp(gmt_timezones[i], (const char *)gmt_tz) != 0) && (i < 24))
+    while ((i < 24) && (strcmp(gmt_timezones[i], (const char *)gmt_tz) != 0))
       i++;
     if (i < 24)
     {
@@ -772,6 +787,11 @@ void initTimeSntp()
   if (!WifiConnected()) return;
 
   if (lookupGeoIpTimezone(TimeZone, sizeof(TimeZone)))
+  {
+    updateTimezone(TimeZone);
+    eepromSaveTimezoneName(TimeZone);
+  }
+  else if (eepromLoadTimezoneName(TimeZone, sizeof(TimeZone)))
     updateTimezone(TimeZone);
   else
     updateTimezoneFromConfig();
