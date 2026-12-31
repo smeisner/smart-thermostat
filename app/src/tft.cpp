@@ -31,7 +31,6 @@
 #define MIN_BRIGHTNESS 5
 #define FULL_BRIGHTNESS 255
 
-static char thermostatModes[48] = {0};
 TaskHandle_t xTouchUIHandle;
 int64_t lastTouchDetected = 0;
 bool tftTouchTimerEnabled = true;
@@ -47,6 +46,9 @@ extern HVAC_MODE requestedHvacMode;
 volatile bool tftMotionTrigger = false;
 
 #define TAG "TFT"
+
+static void tftShowEnabledModes();
+static bool hvacModeEnabled(HVAC_MODE mode);
 
 #ifdef __cplusplus
 extern "C" {
@@ -77,8 +79,7 @@ void tftUpdateTouchTimestamp()
 void tftShowDisplayItems()
 {
   lv_obj_clear_flag(ui_ModeHeatBtn, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_clear_flag(ui_ModeCoolBtn, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_clear_flag(ui_ModeAutoBtn, LV_OBJ_FLAG_HIDDEN);
+  tftShowEnabledModes();
   lv_obj_clear_flag(ui_TempDecreaseBtn, LV_OBJ_FLAG_HIDDEN);
   lv_obj_clear_flag(ui_TempIncreaseBtn, LV_OBJ_FLAG_HIDDEN);
   lv_obj_clear_flag(ui_SettingsBtn, LV_OBJ_FLAG_HIDDEN);
@@ -164,6 +165,20 @@ void tftDimDisplay()
 } /*extern "C"*/
 #endif
 
+// lv_label_set_text() redraws the label even when the text has not changed
+static void setLabel(lv_obj_t *label, const char *text)
+{
+  if (strcmp(lv_label_get_text(label), text) != 0)
+    lv_label_set_text(label, text);
+}
+
+static void setLabelInt(lv_obj_t *label, const char *fmt, int value)
+{
+  char text[16];
+  snprintf(text, sizeof(text), fmt, value);
+  setLabel(label, text);
+}
+
 void tftUpdateDisplay()
 {
   static char buffer[16];
@@ -180,34 +195,40 @@ void tftUpdateDisplay()
   {
     strcpy (buffer, "--:--");
   }
-  lv_label_set_text(ui_TimeLabel, buffer);
+  setLabel(ui_TimeLabel, buffer);
 
   if (getLocalTime(&local_time, 80))
   {
-    strftime(buffer, sizeof(buffer), "%a %b %Ou", &local_time);
+    strftime(buffer, sizeof(buffer), "%a %b %e", &local_time);
   }
   else
   {
     strcpy (buffer, "Mon Jan 1");
   }
-  lv_label_set_text(ui_DateLabel, buffer);
+  setLabel(ui_DateLabel, buffer);
 
-  lv_label_set_text_fmt(ui_HumidityLabel, "%d%%", getHumidity());
+  setLabelInt(ui_HumidityLabel, "%d%%", getHumidity());
 
   lv_arc_set_value(ui_TempArc, requestedHvacSetTemp*10.0);
   if (OperatingParameters.tempUnits == 'C')
   {
-    lv_label_set_text_fmt(ui_TempLabel, "%d°", (int)(ftoc(getTemp())));
-    lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)(ftoc(requestedHvacSetTemp)));
-    lv_label_set_text_fmt(ui_SetTemp, "%d", (int)getRoundedFrac(requestedHvacSetTemp));
+    setLabelInt(ui_TempLabel, "%d°", (int)(ftoc(getTemp())));
+    setLabelInt(ui_SetTemp, "%d°", (int)roundValue(ftoc(requestedHvacSetTemp), 0));
   }
   else
   {
-    lv_label_set_text_fmt(ui_TempLabel, "%d°", getTemp());
-    lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)requestedHvacSetTemp);
+    setLabelInt(ui_TempLabel, "%d°", getTemp());
+    setLabelInt(ui_SetTemp, "%d°", (int)requestedHvacSetTemp);
   }
 
-  lv_label_set_text(ui_ModeSetLabel, hvacModeToString(requestedHvacMode));
+  // Drop back to Off if the requested mode has since been disabled in the setup
+  if (!hvacModeEnabled(requestedHvacMode))
+    updateHvacMode(OFF);
+
+  if (tftAwake)
+    tftShowEnabledModes();
+
+  setLabel(ui_ModeSetLabel, hvacModeToString(requestedHvacMode));
 }
 
 static const char *__hvac_mode_to_str(HVAC_MODE mode, const char *mode_str[])
@@ -264,48 +285,45 @@ HVAC_MODE strToHvacMode(char *mode)
   return ERROR;
 }
 
-// Pass in selected HVAC mode from list of available modes
-// based on HVAC configuration. Then map this value to the
-// list of all HVAC modes.
-HVAC_MODE convertSelectedHvacMode()
+static bool hvacModeEnabled(HVAC_MODE mode)
 {
-  char selMode[12];
-
-  // Check to see if the requested HVAC mode is now disabled (after config menu)
-  if ((requestedHvacMode == AUTO) && !OperatingParameters.hvacCoolEnable)
-    updateHvacMode(OFF);
-  if ((requestedHvacMode == FAN_ONLY) && !OperatingParameters.hvacFanEnable)
-    updateHvacMode(OFF);
-  if ((requestedHvacMode == COOL) && !OperatingParameters.hvacCoolEnable)
-    updateHvacMode(OFF);
-  if ((requestedHvacMode == AUX_HEAT) && !OperatingParameters.hvac2StageHeatEnable)
-    updateHvacMode(OFF);
-
-  // Retrieve currently selected (via UI) HVAC mode
-  strncpy (selMode, hvacModeToString(requestedHvacMode), sizeof(selMode));
-
-  char tempModes[48] = {0};
-  memcpy (tempModes, thermostatModes, sizeof(thermostatModes));
-
-  char *pch = strtok(tempModes, "\n");
-  int idx = 0;
-  while (pch)
+  switch (mode)
   {
-    if (strcmp(pch, selMode) == 0)
-      break;
-    pch = strtok(NULL, "\n");
-    idx++;
+    case COOL:
+    case AUTO:     return OperatingParameters.hvacCoolEnable;
+    case FAN_ONLY: return OperatingParameters.hvacFanEnable;
+    case AUX_HEAT: return OperatingParameters.hvac2StageHeatEnable;
+    default:       return true;
   }
+}
 
-  return (HVAC_MODE)idx;
+// Clearing the hidden flag redraws the button even when it is already visible
+static void showButton(lv_obj_t *button, bool show)
+{
+  if (show == !lv_obj_has_flag(button, LV_OBJ_FLAG_HIDDEN))
+    return;
+  if (show)
+    lv_obj_clear_flag(button, LV_OBJ_FLAG_HIDDEN);
+  else
+    lv_obj_add_flag(button, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void tftShowEnabledModes()
+{
+  showButton(ui_ModeCoolBtn, hvacModeEnabled(COOL));
+  showButton(ui_ModeAutoBtn, hvacModeEnabled(AUTO));
 }
 
 void tftHvacSetModeBtn(HVAC_MODE mode)
 {
-  // Press again to turn off
-  if (OperatingParameters.hvacSetMode == mode)
+  if (!hvacModeEnabled(mode))
+    return;
+
+  // Press again to turn off. Compare with the requested mode, which is what the
+  // screen shows; the set mode only follows after the request has settled.
+  if (requestedHvacMode == mode)
     updateHvacMode(OFF);
-  else 
+  else
     updateHvacMode(mode);
 }
 
@@ -386,6 +404,7 @@ void tftInit()
   lv_indev_drv_register(&indev_drv);
   
   ui_init();
+  uiAttachHandlers();
 
   ESP_LOGI (TAG, "Current temp set to %.1f°", OperatingParameters.tempSet);
   if (requestedHvacSetTemp == 0.0)
@@ -395,10 +414,8 @@ void tftInit()
   lv_arc_set_value(ui_TempArc, requestedHvacSetTemp*10);
   if (OperatingParameters.tempUnits == 'C')
   {
-    lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)(ftoc(requestedHvacSetTemp)));
+    lv_label_set_text_fmt(ui_SetTemp, "%d°", (int)roundValue(ftoc(requestedHvacSetTemp), 0));
     //@@@ lv_arc_set_range(ui_TempArc, 7*10, 33*10);
-    lv_obj_clear_flag(ui_SetTemp, LV_OBJ_FLAG_HIDDEN);
-    lv_label_set_text_fmt(ui_SetTemp, "%d", (int)getRoundedFrac(requestedHvacSetTemp  ));
   }
   else
   {
