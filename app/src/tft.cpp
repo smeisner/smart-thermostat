@@ -366,7 +366,7 @@ void tftInit()
   memcpy (calData, calData_3_2, sizeof(calData));
   tft.setTouchCalibrate(calData);
 
-  lv_disp_draw_buf_init(&draw_buf, buf, NULL, screenWidth * 10);
+  lv_disp_draw_buf_init(&draw_buf, buf1, buf2, screenWidth * drawBufLines);
 
   /*Initialize the display*/
   static lv_disp_drv_t disp_drv;
