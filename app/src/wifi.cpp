@@ -152,27 +152,59 @@ void WiFi_SsidScanExisting(void)
   if (wifiConnecting)
   {
     ESP_LOGW(TAG, "** DELAYING SCAN UNTIL WIFI CONNECT COMPLETE **");
-    while (wifiConnecting)
+    // Connecting gives up after 10 seconds (xTicksToWait), so 15 is enough
+    const int64_t giveUp = millis() + 15000;
+    while (wifiConnecting && millis() < giveUp)
       vTaskDelay(pdMS_TO_TICKS(200));
     ESP_LOGW(TAG, "** Resuming wifi scan **");
   }
 
   memset(ap_info, 0, sizeof(ap_info));
 
-  esp_wifi_stop();
-  WifiStatus.wifi_started = false;
-
-  if (!WifiStart("", "", ""))
+  // A working connection stays up during a scan. Only restart the driver when
+  // there is none, since a scan is refused while it is trying to connect.
+  bool restartWifi = !WifiConnected();
+#ifdef MATTER_ENABLED
+  if (OperatingParameters.MatterStarted)
+    restartWifi = false;    // Matter controls the driver
+#endif
+  if (restartWifi)
   {
-    ESP_LOGE (TAG, "Failed to start wifi to perform scan.");
-    ap_count = 0;
+    wifiScanActive = true;    // Ignore the events this causes
+    esp_wifi_stop();
+    WifiStatus.wifi_started = false;
+
+    if (!WifiStart("", "", ""))
+    {
+      ESP_LOGE (TAG, "Failed to start wifi to perform scan.");
+      ap_count = 0;
+    }
   }
 
-  esp_wifi_scan_start(&scan_config, true);
+  esp_err_t scan_result = esp_wifi_scan_start(&scan_config, true);
+#ifdef MATTER_ENABLED
+  esp_wifi_scan_get_ap_num(&ap_count);
+  if (OperatingParameters.MatterStarted && (scan_result != ESP_OK || ap_count == 0))
+  {
+    // Matter is trying to connect, and the driver refuses a scan meanwhile.
+    // Pause that and scan again.
+    ESP_LOGW(TAG, "Scan again without Matter connecting (%s)", esp_err_to_name(scan_result));
+    wifiScanActive = true;
+    MatterPauseWifi();
+    vTaskDelay(pdMS_TO_TICKS(200));   // The Matter task has to do it first
+    esp_wifi_disconnect();            // Cancel the attempt under way
+    vTaskDelay(pdMS_TO_TICKS(200));   // The driver needs a moment for that
+    scan_result = esp_wifi_scan_start(&scan_config, true);
+  }
+#endif
+  if (scan_result != ESP_OK)
+    ESP_LOGE(TAG, "Wifi scan failed: %s", esp_err_to_name(scan_result));
   // ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(&ap_count));
   esp_wifi_scan_get_ap_num(&ap_count);
   // ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
   esp_wifi_scan_get_ap_records(&number, ap_info);
+
+  WifiScanEnd();
 
   ESP_LOGI(TAG, "Total APs scanned = %u", ap_count);
   if (ap_count == 0)
@@ -303,15 +335,7 @@ void WiFi_SsidScanNew(void)
  */
 void WiFi_ScanSSID(void)
 {
-  wifiScanActive = true;
-
-  // if (OperatingParameters.wifiConnected)
-    WiFi_SsidScanExisting();
-  // else
-  //   WiFi_SsidScanNew();
-
-  // Wifi scan is complete...clear the flag.
-  wifiScanActive = false;
+  WiFi_SsidScanExisting();
 }
 
 
@@ -616,8 +640,6 @@ bool WifiStart(const char *hostname, const char *ssid, const char *pass)
 
   nvs_flash_init();
 
-  wifiConnecting = true;
-
 #ifdef MATTER_ENABLED
   if (OperatingParameters.MatterStarted)
   {
@@ -625,6 +647,8 @@ bool WifiStart(const char *hostname, const char *ssid, const char *pass)
     return true;
   }
 #endif
+
+  wifiConnecting = true;
 
   if (!WifiStatus.driver_started)
   {
@@ -816,6 +840,41 @@ void WifiDisconnect()
   lastWifiMillis = 0;
   WifiStatus.reconnect_requested = true;
 
+}
+
+// Connect again after a scan that had to take over wifi. Nothing else does,
+// because the events were ignored or Matter was paused.
+void WifiScanEnd()
+{
+  if (!wifiScanActive)
+    return;
+
+  wifiScanActive = false;
+#ifdef MATTER_ENABLED
+  if (OperatingParameters.MatterStarted)
+    MatterResumeWifi();
+#endif
+  WifiRestartConnection();
+}
+
+// Drop the connection and connect again with the current settings
+void WifiRestartConnection()
+{
+  WifiDisconnect();
+  // Let the reconnect task start right away
+  lastWifiReconnect = 0;
+
+#ifdef MATTER_ENABLED
+  // The reconnect task does not run with Matter, and Matter only connects again
+  // after a wifi event. There is none when the disconnect above cancels an
+  // attempt, so start the new connection here.
+  if (OperatingParameters.MatterStarted)
+  {
+    const esp_err_t err = esp_wifi_connect();
+    if (err != ESP_OK)
+      ESP_LOGE(TAG, "Failed to connect to wifi: %s", esp_err_to_name(err));
+  }
+#endif
 }
 
 bool WifiReconnect(const char *hostname, const char *ssid, const char *pass)

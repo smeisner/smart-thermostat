@@ -115,8 +115,6 @@ void StartWifiScan(lv_event_t * e)
   networkScanner();
 }
 
-extern bool wifiScanActive;
-
 void stopWifiScan(lv_event_t * e)
 {
   if (ntScanTaskHandler != NULL)
@@ -127,7 +125,8 @@ void stopWifiScan(lv_event_t * e)
   lv_label_set_text(ui_WifiStatusLabel, "Scan Aborted");
   ui_WifiStatusLabel_timestamp = millis();
   lv_obj_clear_state(ui_ScanBtn, LV_STATE_DISABLED);
-  wifiScanActive = false;
+  // The stopped scan can no longer connect again by itself
+  WifiScanEnd();
 }
 
 #define LABEL_COLOR "#850808"
@@ -211,11 +210,8 @@ void tftSetNewWifi(lv_event_t * e)
     // Save the new wifi credentials to NVRAM
     setWifiCreds(); //Store locally (in Thermostat NVS)
     WifiSetCredentials(WifiCreds.ssid, WifiCreds.password);
-    // Initiate a disconnect so the new wifi info will be used when auto-reconnect happens
-    WifiDisconnect();
-
-    // Immediately start a new wifi connection
-    lastWifiReconnect = 0;
+    // Connect again so the new wifi info will be used
+    WifiRestartConnection();
 //    startReconnectTask();
   }
 }
@@ -641,10 +637,8 @@ void saveDeviceName(lv_event_t * e)
   if (hostnameChanged)
   {
     printf ("Hostname/Devicename changed -- Restarting wifi to update network name\n");
-    // Initiate a disconnect so the new wifi info will be used when auto-reconnect happens
-    WifiDisconnect();
-    // Immediately start a new wifi connection
-    lastWifiReconnect = 0;
+    // Connect again so the new wifi info will be used
+    WifiRestartConnection();
   }
 }
 
